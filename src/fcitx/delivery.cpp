@@ -98,6 +98,7 @@ bool Addon::deliverOnce(InputContext& ic, Context& s, HeldKey key, bool* wait, b
                                    << (key.raw && key.raw->states().test(KeyState::Repeat))
                                    << " surrLen=" << f.surrounding.len
                                    << " surrCursor=" << f.cursor
+                                   << " surrAnchor=" << f.anchor
                                    << " surr=\""
                                    << (f.surrounding.len
                                            ? std::string(f.surrounding.data, f.surrounding.len)
