@@ -82,12 +82,29 @@ bool Addon::deliverOnce(InputContext& ic, Context& s, HeldKey key, bool* wait, b
         return false;
     }
 #if TD_WITH_DIRECT
-    // Diagnostic only (lengths and lane/flag codes, never typed content):
-    // distinguishes preedit-capable, surrounding-capable and passthrough
-    // frontends when a doubled key fails to transform.
+    // Diagnostic only, enabled with --verbose trongdong=5: records the key,
+    // frame and plan (including shown text) so a doubled-key failure can be
+    // attributed to a lane from the log alone. Never enable this for a
+    // session whose typed content must not touch a log file.
     TD_DEBUG("delivery: frontend=" << ic.frontendName() << " flags=" << f.flags
-                                   << " origin=" << static_cast<int>(origin)
+                                   << " token=" << key.token << "("
+                                   << (key.token >= 32 && key.token <= 126
+                                           ? static_cast<char>(key.token)
+                                           : '?')
+                                   << ")"
+                                   << " surrLen=" << f.surrounding.len
+                                   << " surrCursor=" << f.cursor
+                                   << " surr=\""
+                                   << (f.surrounding.len
+                                           ? std::string(f.surrounding.data, f.surrounding.len)
+                                           : std::string{})
+                                   << "\" origin=" << static_cast<int>(origin)
                                    << " consume=" << static_cast<int>(p.consume)
+                                   << " surroundingEdit=" << static_cast<int>(p.surrounding_edit)
+                                   << " commit=\""
+                                   << std::string(p.commit, p.commit_len) << "\""
+                                   << " preedit=\""
+                                   << std::string(p.preedit, p.preedit_len) << "\""
                                    << " erase=" << p.erase
                                    << " commitLen=" << p.commit_len
                                    << " preeditLen=" << p.preedit_len
