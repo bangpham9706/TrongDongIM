@@ -158,6 +158,14 @@ bool Addon::deliverOnce(InputContext& ic, Context& s, HeldKey key, bool* wait, b
     // Official Preedit/Surrounding plans stay in Fcitx, including a final
     // Surrounding echo that arrives after the daemon becomes available.
     if (p.from_ebpf) {
+        // Chromium's omnibox inline autocompletion is a right-side selection
+        // (cursor at typed text, anchor at end of completion). The first
+        // synthetic Backspace deletes that selection instead of the owned
+        // character left of the cursor, so add one backspace to still erase
+        // the owned text before committing the transform (oo -> ô, not oô).
+        if (p.erase > 0 && p.commit_len > 0 && (f.flags & TD_SURROUNDING) &&
+            f.anchor > f.cursor)
+            ++p.erase;
         if (origin == Lane::Ebpf && lane == Lane::Ebpf && requestedMode(&ic) == Mode::Ebpf &&
             !p.surrounding_edit && !p.erase_after && !p.preedit_len) {
             key.awaitingEbpf = true;
