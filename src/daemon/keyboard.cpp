@@ -24,11 +24,13 @@
 #include <cstring>
 #include <ctime>
 #include <filesystem>
+#include <fstream>
 #include <linux/input-event-codes.h>
 #include <memory>
 #include <string>
 #include <system_error>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 #include <xcb/xcb.h>
 
@@ -91,6 +93,37 @@ bool isXwayland(pid_t pid) {
         return false;
     const auto base = executable.filename().string();
     return base == "Xwayland" || base == "XWayland";
+}
+
+// Chromium-family browsers connect their IME bridge asynchronously: the
+// first keydown of every new text-input context (focus-in, new tab,
+// clearing the field) can be inserted by the browser directly while the
+// bridge is still coming up, so a forged synthetic copy inserts it a
+// second time (oo/dd/aa stay literal from the first press on). There is
+// no reliable way to tell the two copies apart from the daemon side, so
+// native-Wayland Chromium clients are rejected before send and the addon
+// uses Chromium's native IBus/text-input lane for the whole focus epoch
+// (the same preflight path as an unverified target). XWayland Chromium
+// goes through the X11 path below and is unaffected.
+bool isChromiumProcess(pid_t pid) {
+    static std::unordered_map<pid_t, bool> cache;
+    if (const auto it = cache.find(pid); it != cache.end())
+        return it->second;
+    bool chromium = false;
+    if (std::ifstream comm{"/proc/" + std::to_string(pid) + "/comm"}; comm) {
+        std::string name;
+        std::getline(comm, name);
+        for (const auto* prefix :
+             {"chromium", "helium", "chrome", "brave", "vivaldi", "microsoft-edge", "arc",
+              "opera", "yandex"}) {
+            if (name.starts_with(prefix)) {
+                chromium = true;
+                break;
+            }
+        }
+    }
+    cache.emplace(pid, chromium);
+    return chromium;
 }
 
 uint32_t monotonicMilliseconds() {
@@ -238,6 +271,8 @@ const char* EbpfKeyboard::capture(Work& work) {
         if (!EbpfWaylandObserver::instance().focused(work.wl))
             return "wayland-target-unverified";
         if (!isXwayland(work.wl.pid)) {
+            if (isChromiumProcess(work.wl.pid))
+                return "chromium-client-native-ime";
             if (work.expectedFocusGeneration != 0U &&
                 EbpfWaylandObserver::instance().focusGeneration() != work.expectedFocusGeneration)
                 return "focus-generation-changed-during-capture";
