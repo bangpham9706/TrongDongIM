@@ -81,6 +81,25 @@ bool Addon::deliverOnce(InputContext& ic, Context& s, HeldKey key, bool* wait, b
         clear(ic, s);
         return false;
     }
+#if TD_WITH_DIRECT
+    // Diagnostic only (lengths and lane/flag codes, never typed content):
+    // distinguishes preedit-capable, surrounding-capable and passthrough
+    // frontends when a doubled key fails to transform.
+    TD_DEBUG("delivery: frontend=" << ic.frontendName() << " flags=" << f.flags
+                                   << " origin=" << static_cast<int>(origin)
+                                   << " consume=" << static_cast<int>(p.consume)
+                                   << " erase=" << p.erase
+                                   << " commitLen=" << p.commit_len
+                                   << " preeditLen=" << p.preedit_len
+                                   << " waitSnapshot=" << static_cast<int>(p.wait_snapshot)
+#if TD_WITH_EBPF
+                                   << " fromEbpf=" << static_cast<int>(p.from_ebpf)
+#endif
+#if TD_WITH_UINPUT
+                                   << " fromUinput=" << static_cast<int>(p.from_uinput)
+#endif
+    );
+#endif
     struct Guard {
         TdEngine* engine;
         InputContext& ic;
