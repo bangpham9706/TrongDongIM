@@ -64,6 +64,7 @@ void Addon::activate(const InputMethodEntry&, InputContextEvent& e) {
     auto& s = *ic.propertyFor(&factory_);
     td_context_reset(s.policy.get());
     s.enabled = true;
+    s.firstKeyAfterActivate = true;
     TD_DEBUG("addon activate program=" + std::string(ic.program()) +
              " frontend=" + std::string(ic.frontendName()));
     syncMenuActions(ic, true);

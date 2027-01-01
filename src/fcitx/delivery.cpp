@@ -48,6 +48,17 @@ bool Addon::deliverOnce(InputContext& ic, Context& s, HeldKey key, bool* wait, b
 #endif
     if (fallbackOnly)
         f.flags |= TD_DAEMON_UNAVAILABLE | TD_FALLBACK_REPLAY;
+#if TD_WITH_EBPF
+    // The first key after activation races client IME setup: Chromium
+    // (Helium) inserts that physical key directly while its IBus bridge is
+    // still connecting, and the daemon's synthetic copy then inserts it a
+    // second time ("oo" from one press; later presses are unaffected).
+    // Plan the first key in the fallback lane instead of via the daemon.
+    if (!fallbackOnly && s.firstKeyAfterActivate && ic.frontendName() == "ibus" &&
+        requestedMode(&ic) == Mode::Ebpf)
+        f.flags |= TD_DAEMON_UNAVAILABLE;
+    s.firstKeyAfterActivate = false;
+#endif
     const auto origin = static_cast<Lane>(td_lane(engine_.get(), s.policy.get(), &f));
 #endif
     TdPlan p;

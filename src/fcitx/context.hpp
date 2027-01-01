@@ -43,6 +43,8 @@ struct Context final : InputContextProperty {
     std::unique_ptr<TdContext, decltype(&td_context_free)> policy{td_context_new(),
                                                                   td_context_free};
     bool enabled = false;
+    // Set on activate, consumed by the first delivered key: see deliverOnce.
+    bool firstKeyAfterActivate = false;
     bool applying = false;
     bool observedWhileApplying = false;
     bool hasSuggestions = false;
