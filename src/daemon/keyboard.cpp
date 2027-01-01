@@ -528,8 +528,15 @@ bool EbpfKeyboard::emitWayland(const Work& work, size_t& applied, bool& rejected
             const int after = transport_.redirectFailures();
             if (before < 0 || after < 0 || after == before)
                 ok = true;
-            else
+            else {
+                // Diagnostic: a resend here duplicates the chunk's keys in
+                // the client if the failure counter moved for a reason
+                // other than this chunk being dropped.
+                TD_WARN("ebpf: redirect failure counter moved during emit (id="
+                        << work.id << ", attempt=" << attempt << ", before=" << before
+                        << ", after=" << after << ", chunkBytes=" << chunk << "); resending");
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            }
         }
         if (!ok) {
             applied = partialApplied(sent);
