@@ -133,6 +133,10 @@ void toneRepeatEscape() {
             CHECK(f.feed("ess ") == "es ");
             CHECK(f.feed("hess ") == "hes ");
             CHECK(f.feed("hesss ") == "hess ");
+            CHECK(f.feed("tess ") == "tes ");
+            CHECK(f.feed("tesst ") == "test ");
+            CHECK(f.feed("tessting ") == "testing ");
+            CHECK(f.feed("hesst ") == "hest ");
             CHECK(f.feed("ex ") == "ẽ ");
             CHECK(f.feed("hexx ") == "hex ");
             CHECK(f.feed("hexxx ") == "hexx ");
